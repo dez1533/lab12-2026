@@ -1,105 +1,84 @@
-# Імпорт необхідних бібліотек
+import os
+import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
-import pandas as pd
 from ucimlrepo import fetch_ucirepo
 
-# --- Етап 1: Завантаження даних ---
-# Замініть 'ID_ДАТАСЕТУ' на ID обраного вами набору даних з UCI Machine Learning Repository.
-# Посилання на репозиторій: https://archive.ics.uci.edu/ml/index.php
-dataset = fetch_ucirepo(id=0) # Замініть 0 на ваш ID
+# Папка для сохранения графиков (корень проекта)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+OUT_DIR = os.path.abspath(os.path.join(BASE_DIR, ".."))
 
-# Отримання даних та цільової змінної
-X = dataset.data.features
-y = dataset.data.targets
 
-# Створення єдиного DataFrame (якщо потрібно)
-# Можливо, вам доведеться налаштувати цей крок залежно від структури вашого датасету
-if y is not None:
+def main():
+    # 1. Загрузка датасета Wine (id=109) из UCI ML Repository
+    wine = fetch_ucirepo(id=109)
+    X = wine.data.features
+    y = wine.data.targets
     df = pd.concat([X, y], axis=1)
-else:
-    df = X
 
-print("Назви стовпців:")
-print(df.columns)
+    # 2. Метаданные, структура и описательная статистика
+    print("=== Метадані датасету ===")
+    print(f"Назва: {wine.metadata['name']}")
+    print(f"Кількість записів: {len(df)}, стовпців: {df.shape[1]}")
 
-# --- Етап 2: Ознайомлення з даними ---
+    print("\n=== Перші 5 рядків ===")
+    print(df.head())
 
-# Виведення метаданих
-print("\nМетадані:")
-print(dataset.metadata)
+    print("\n=== Описова статистика ===")
+    print(df.describe().round(2))
 
-# Виведення інформації про змінні
-print("\nІнформація про змінні:")
-print(dataset.variables)
+    # Настройка общего стиля графиков
+    sns.set_theme(style="whitegrid")
 
-# Виведення перших 5 рядків датасету
-print("\nПерші 5 рядків:")
-print(df.head())
+    # 3. График 1: Гистограмма распределения содержания алкоголя
+    plt.figure(figsize=(8, 5))
+    sns.histplot(df["Alcohol"], bins=15, kde=True, color="#4C72B0")
+    plt.title("Розподіл вмісту алкоголю у винах")
+    plt.xlabel("Вміст алкоголю (%)")
+    plt.ylabel("Кількість зразків")
+    plt.tight_layout()
+    plt.savefig(os.path.join(OUT_DIR, "histogram.png"), dpi=150)
+    plt.close()
 
-# Виведення основних статистичних характеристик
-print("\nОписова статистика:")
-print(df.describe())
+    # 4. График 2: Диаграмма рассеяния (Alcohol vs Color_intensity по сортам)
+    plt.figure(figsize=(8, 5))
+    sns.scatterplot(
+        data=df,
+        x="Alcohol",
+        y="Color_intensity",
+        hue="class",
+        palette="viridis",
+        s=70
+    )
+    plt.title("Залежність інтенсивності кольору від вмісту алкоголю")
+    plt.xlabel("Вміст алкоголю (%)")
+    plt.ylabel("Інтенсивність кольору")
+    plt.legend(title="Сорт (class)")
+    plt.tight_layout()
+    plt.savefig(os.path.join(OUT_DIR, "scatterplot.png"), dpi=150)
+    plt.close()
+
+    # 5. График 3: Ящик с усами (Box plot) для флавоноидов по сортам
+    plt.figure(figsize=(8, 5))
+    sns.boxplot(data=df, x="class", y="Flavanoids", hue="class", palette="Set2", legend=False)
+    plt.title("Розподіл рівня флавоноїдів за сортами вина")
+    plt.xlabel("Сорт вина (class)")
+    plt.ylabel("Флавоноїди")
+    plt.tight_layout()
+    plt.savefig(os.path.join(OUT_DIR, "boxplot.png"), dpi=150)
+    plt.close()
+
+    # 6. График 4: Тепловая карта корреляций основных признаков
+    cols = ["Alcohol", "Malicacid", "Total_phenols", "Flavanoids", "Color_intensity", "Hue", "Proline"]
+    plt.figure(figsize=(9, 7))
+    sns.heatmap(df[cols].corr(), annot=True, fmt=".2f", cmap="coolwarm", linewidths=0.5)
+    plt.title("Теплова карта кореляцій основних ознак вина")
+    plt.tight_layout()
+    plt.savefig(os.path.join(OUT_DIR, "heatmap.png"), dpi=150)
+    plt.close()
+
+    print(f"\nУсі 4 графіки успішно збережено у папку: {OUT_DIR}")
 
 
-# --- Етап 3: Побудова графіків ---
-
-# Важливо: Замініть 'column_name', 'x_column', 'y_column' тощо на реальні назви стовпців з вашого датасету.
-
-# 1. Гістограма
-# Дозволяє побачити розподіл значень однієї числової змінної.
-plt.figure(figsize=(10, 6))
-sns.histplot(df['column_name'], bins=30, kde=True)
-plt.title('Назва гістограми')
-plt.xlabel('Назва осі X')
-plt.ylabel('Частота')
-plt.savefig('histogram.png')
-# plt.show() # Розкоментуйте, якщо хочете побачити графік одразу
-
-# 2. Діаграма розсіювання (Scatter plot)
-# Показує залежність між двома числовими змінними.
-plt.figure(figsize=(10, 6))
-sns.scatterplot(data=df, x='x_column', y='y_column', hue='category_column') # hue - для розфарбовування за категоріями
-plt.title('Назва діаграми розсіювання')
-plt.xlabel('Назва осі X')
-plt.ylabel('Назва осі Y')
-plt.legend(title='Категорії')
-plt.savefig('scatterplot.png')
-# plt.show()
-
-# 3. Стовпчикова діаграма (Bar plot)
-# Порівнює середнє значення числової змінної для різних категорій.
-plt.figure(figsize=(10, 6))
-sns.barplot(data=df, x='category_column', y='value_column')
-plt.title('Назва стовпчикової діаграми')
-plt.xlabel('Категорії')
-plt.ylabel('Середнє значення')
-plt.xticks(rotation=45) # Поворот підписів на осі X для кращої читабельності
-plt.savefig('barplot.png')
-# plt.show()
-
-# 4. Ящик з вусами (Box plot)
-# Показує розподіл даних, медіану, квартилі та викиди.
-plt.figure(figsize=(10, 6))
-sns.boxplot(data=df, x='category_column', y='value_column')
-plt.title('Назва "Ящика з вусами"')
-plt.xlabel('Категорії')
-plt.ylabel('Значення')
-plt.savefig('boxplot.png')
-# plt.show()
-
-# 5. Теплова карта кореляцій (Heatmap)
-# Візуалізує матрицю кореляцій між числовими змінними.
-plt.figure(figsize=(12, 8))
-# Обчислюємо кореляційну матрицю тільки для числових стовпців
-numeric_df = df.select_dtypes(include=['number'])
-correlation_matrix = numeric_df.corr()
-sns.heatmap(correlation_matrix, annot=True, cmap='coolwarm', fmt='.2f')
-plt.title('Теплова карта кореляцій')
-plt.savefig('heatmap.png')
-# plt.show()
-
-print("\nГрафіки збережено у файли .png")
-
-# --- Етап 4: Заповнення звіту ---
-# Не забудьте додати збережені графіки та ваші висновки у файл REPORT.md!
+if __name__ == "__main__":
+    main()
